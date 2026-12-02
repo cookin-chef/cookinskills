@@ -1,7 +1,7 @@
 # Token Estimator Skill — how to install & use
 
 ## The idea
-- **Before send:** show a fast local *estimate* while typing: `~142 tokens · ~$0.0004 · 0.07% of 200k`
+- **Before send:** show a fast local *estimate* while typing: `~142 tokens (likely 120–170) · ~$0.0003 input · 0.01% of a 1M context window`
 - **After response:** show the *real* numbers from the API: `Actual: 138 in + 512 out = 650 tokens`
 
 The estimate is labelled `~` everywhere. The actual is never estimated — it comes from `response.usage`.
@@ -24,19 +24,22 @@ own typing box — the inline counter below is for *your own* app / page.
   attachTokenCounter(
     document.getElementById('prompt'),
     document.getElementById('tok'),
-    { context: 200000, inputPricePerMTok: 3,
+    { model: "claude-sonnet-5-5", budget: 50000,
       fixedParts: { system: "You are helpful.", history: window.chatHistoryText || "" } }
   );
 </script>
 ```
-Open `examples/demo.html` in a browser to see it working with no build step.
+The counter estimates the whole request (system + tools + history + new message), applies the
+4.7+ tokenizer adjustment for the chosen model, and turns red when a warning applies (hover for details).
 
 ## CLI
 ```bash
-python3 scripts/estimate_tokens.py "I love pizza!" --json
-python3 scripts/estimate_tokens.py --file draft.txt --system "You are helpful."
+python scripts/estimate_tokens.py "I love pizza!" --json
+python scripts/estimate_tokens.py --file draft.txt --system "You are helpful." --history-file chat.txt --model opus-5.5
+node scripts/estimate_tokens.js --file draft.txt          # same estimate from Node
 # After a real API call, save the response JSON, then:
-python3 scripts/actual_usage.py response.json --estimate 142
+python scripts/actual_usage.py response.json --estimate 142
+# Run any script with --help for all flags (tools, attachments, budget, batch, US-only, cache TTL).
 ```
 
 ## After-send integration (API apps)
@@ -50,5 +53,6 @@ Feed the saved response JSON to `actual_usage.py` (or copy its `receipt()` funct
 ## Accuracy — be honest with users
 ±10–15% on English prose. Looser on code, JSON, URLs, base64, and non-English
 scripts (the estimator widens this by returning a likely range, not a point).
-Images/PDFs are flagged as not estimated. Pricing in the scripts is an
-editable placeholder table — verify current Claude prices before quoting dollars.
+Images/PDFs are flagged as not estimated. Pricing in the scripts matches the table in
+SKILL.md (with its source and date); unknown models show tokens only, never a guessed price.
+Re-check current Claude prices before quoting dollars.
